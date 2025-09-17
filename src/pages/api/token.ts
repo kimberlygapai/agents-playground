@@ -13,6 +13,7 @@ const createToken = (
   userInfo: AccessTokenOptions,
   grant: VideoGrant,
   agentName?: string,
+  agentMetadata?: string
 ) => {
   const at = new AccessToken(apiKey, apiSecret, userInfo);
   at.addGrant(grant);
@@ -21,7 +22,7 @@ const createToken = (
       agents: [
         new RoomAgentDispatch({
           agentName: agentName,
-          metadata: '{"user_id": "12345"}',
+          metadata: agentMetadata || "{}",
         }),
       ],
     });
@@ -31,7 +32,7 @@ const createToken = (
 
 export default async function handleToken(
   req: NextApiRequest,
-  res: NextApiResponse,
+  res: NextApiResponse
 ) {
   try {
     if (req.method !== "POST") {
@@ -52,6 +53,7 @@ export default async function handleToken(
       metadata: metadataFromBody,
       attributes: attributesFromBody,
       agentName: agentNameFromBody,
+      agentType: agentTypeFromBody,
     } = req.body;
 
     // Get room name from query params or generate random one
@@ -68,9 +70,19 @@ export default async function handleToken(
     const agentName = (agentNameFromBody as string) || undefined;
 
     // Get metadata and attributes from query params
-    const metadata = metadataFromBody as string | undefined;
+    const participantMetadata = metadataFromBody as string | undefined;
     const attributesStr = attributesFromBody as string | undefined;
     const attributes = attributesStr || {};
+
+    const agentType = agentTypeFromBody || "customer_service";
+    const agentMetadata = JSON.stringify({
+      agentName: "gapai-agent",
+      agentType: agentType,
+      user_id: identity,
+      timestamp: Date.now(),
+    });
+
+    console.log("Creating token with agent metadata:", agentMetadata);
 
     const participantName = participantNameFromBody || identity;
 
@@ -84,9 +96,15 @@ export default async function handleToken(
     };
 
     const token = await createToken(
-      { identity, metadata, attributes, name: participantName },
+      {
+        identity,
+        metadata: participantMetadata,
+        attributes,
+        name: participantName,
+      },
       grant,
       agentName,
+      agentMetadata
     );
     const result: TokenResult = {
       identity,

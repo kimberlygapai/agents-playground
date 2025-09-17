@@ -41,6 +41,7 @@ export type UserSettings = {
   participant_name: string;
   agent_name?: string;
   metadata?: string;
+  agent_type: any;
   attributes?: AttributeItem[];
 };
 
@@ -68,6 +69,7 @@ const defaultConfig: AppConfig = {
     participant_id: "",
     participant_name: "",
     metadata: "",
+    agent_type: "",
     attributes: [],
   },
   show_qr: false,
@@ -78,7 +80,7 @@ const useAppConfig = (): AppConfig => {
     if (process.env.NEXT_PUBLIC_APP_CONFIG) {
       try {
         const parsedConfig = jsYaml.load(
-          process.env.NEXT_PUBLIC_APP_CONFIG,
+          process.env.NEXT_PUBLIC_APP_CONFIG
         ) as AppConfig;
         if (parsedConfig.settings === undefined) {
           parsedConfig.settings = defaultConfig.settings;
@@ -98,6 +100,7 @@ const useAppConfig = (): AppConfig => {
 type ConfigData = {
   config: AppConfig;
   setUserSettings: (settings: UserSettings) => void;
+  setUserAgent: (agentType: string) => void;
 };
 
 const ConfigContext = createContext<ConfigData | undefined>(undefined);
@@ -106,7 +109,7 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
   const appConfig = useAppConfig();
   const router = useRouter();
   const [localColorOverride, setLocalColorOverride] = useState<string | null>(
-    null,
+    null
   );
 
   const getSettingsFromUrl = useCallback(() => {
@@ -140,6 +143,7 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
       room_name: "",
       participant_id: "",
       participant_name: "",
+      agent_type: "",
     } as UserSettings;
   }, [appConfig]);
 
@@ -169,7 +173,7 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
       // Note: We don't set ws_url and token to the URL on purpose
       router.replace("/#" + obj.toString());
     },
-    [router],
+    [router]
   );
 
   const setCookieSettings = useCallback((us: UserSettings) => {
@@ -229,10 +233,27 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
         };
       });
     },
-    [appConfig, setCookieSettings, setUrlSettings],
+    [appConfig, setCookieSettings, setUrlSettings]
   );
 
   const [config, _setConfig] = useState<AppConfig>(getConfig());
+
+  const setUserAgent = useCallback(
+    (agentType: string) => {
+      const updatedSettings = {
+        ...config.settings,
+        agent_type: agentType,
+      };
+      setCookieSettings(updatedSettings);
+      setUrlSettings(updatedSettings);
+
+      _setConfig((prev) => ({
+        ...prev,
+        settings: updatedSettings,
+      }));
+    },
+    [config.settings, setCookieSettings, setUrlSettings]
+  );
 
   // Run things client side because we use cookies
   useEffect(() => {
@@ -240,7 +261,7 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
   }, [getConfig]);
 
   return (
-    <ConfigContext.Provider value={{ config, setUserSettings }}>
+    <ConfigContext.Provider value={{ config, setUserSettings, setUserAgent }}>
       {children}
     </ConfigContext.Provider>
   );

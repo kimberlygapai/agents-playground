@@ -33,6 +33,7 @@ import tailwindTheme from "../../lib/tailwindTheme.preval";
 import { EditableNameValueRow } from "@/components/config/NameValueRow";
 import { AttributesInspector } from "@/components/config/AttributesInspector";
 import { RpcPanel } from "./RpcPanel";
+import { AgentDropdown } from "./AgentDropdown";
 
 export interface PlaygroundMeta {
   name: string;
@@ -77,27 +78,27 @@ export default function Playground({
   const agentVideoTrack = tracks.find(
     (trackRef) =>
       trackRef.publication.kind === Track.Kind.Video &&
-      trackRef.participant.isAgent,
+      trackRef.participant.isAgent
   );
 
   const localTracks = tracks.filter(
-    ({ participant }) => participant instanceof LocalParticipant,
+    ({ participant }) => participant instanceof LocalParticipant
   );
   const localCameraTrack = localTracks.find(
-    ({ source }) => source === Track.Source.Camera,
+    ({ source }) => source === Track.Source.Camera
   );
   const localScreenTrack = localTracks.find(
-    ({ source }) => source === Track.Source.ScreenShare,
+    ({ source }) => source === Track.Source.ScreenShare
   );
   const localMicTrack = localTracks.find(
-    ({ source }) => source === Track.Source.Microphone,
+    ({ source }) => source === Track.Source.Microphone
   );
 
   const onDataReceived = useCallback(
     (msg: any) => {
       if (msg.topic === "transcription") {
         const decoded = JSON.parse(
-          new TextDecoder("utf-8").decode(msg.payload),
+          new TextDecoder("utf-8").decode(msg.payload)
         );
         let timestamp = new Date().getTime();
         if ("timestamp" in decoded && decoded.timestamp > 0) {
@@ -114,7 +115,7 @@ export default function Playground({
         ]);
       }
     },
-    [transcripts],
+    [transcripts]
   );
 
   useDataChannel(onDataReceived);
@@ -162,11 +163,11 @@ export default function Playground({
     document.body.style.setProperty(
       "--lk-theme-color",
       // @ts-ignore
-      tailwindTheme.colors[config.settings.theme_color]["500"],
+      tailwindTheme.colors[config.settings.theme_color]["500"]
     );
     document.body.style.setProperty(
       "--lk-drop-shadow",
-      `var(--lk-theme-color) 0px 0px 18px`,
+      `var(--lk-theme-color) 0px 0px 18px`
     );
   }, [config.settings.theme_color]);
 
@@ -292,7 +293,9 @@ export default function Playground({
         </ConfigurationPanelItem>
 
         <ConfigurationPanelItem title="Agent">
+          {/* Add dropdown here to select different agent functions */}
           <div className="flex flex-col gap-2">
+            <NameValueRow name="Agent type" value={<AgentDropdown />} />
             <EditableNameValueRow
               name="Agent name"
               value={
@@ -330,7 +333,7 @@ export default function Playground({
               voiceAssistant.agent && (
                 <AttributesInspector
                   attributes={Object.entries(
-                    agentAttributes.attributes || {},
+                    agentAttributes.attributes || {}
                   ).map(([key, value], index) => ({
                     id: `agent-attr-${index}`,
                     key,

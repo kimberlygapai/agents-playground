@@ -18,7 +18,7 @@ type TokenGeneratorData = {
 };
 
 const ConnectionContext = createContext<TokenGeneratorData | undefined>(
-  undefined,
+  undefined
 );
 
 export const ConnectionProvider = ({
@@ -72,6 +72,9 @@ export const ConnectionProvider = ({
         if (config.settings.metadata) {
           body.metadata = config.settings.metadata;
         }
+        if (config.settings.agent_type) {
+          body.agentType = config.settings.agent_type;
+        }
         const attributesArray = Array.isArray(config.settings.attributes)
           ? config.settings.attributes
           : [];
@@ -83,7 +86,7 @@ export const ConnectionProvider = ({
               }
               return acc;
             },
-            {} as Record<string, string>,
+            {} as Record<string, string>
           );
           body.attributes = attributes;
         }
@@ -111,9 +114,10 @@ export const ConnectionProvider = ({
       config.settings.participant_id,
       config.settings.metadata,
       config.settings.attributes,
+      config.settings.agent_name,
       generateToken,
       setToastMessage,
-    ],
+    ]
   );
 
   const disconnect = useCallback(async () => {
