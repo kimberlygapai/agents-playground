@@ -12,28 +12,43 @@ const apiSecret = process.env.LIVEKIT_API_SECRET;
 const createToken = (
   userInfo: AccessTokenOptions,
   grant: VideoGrant,
-  agentName?: string,
+  agentName?: string
 ) => {
+  console.log("Creating token with agent name:", agentName);
+
   const at = new AccessToken(apiKey, apiSecret, userInfo);
   at.addGrant(grant);
+
   if (agentName) {
-    at.roomConfig = new RoomConfiguration({
-      agents: [
-        new RoomAgentDispatch({
-          agentName: agentName,
-          metadata: '{"user_id": "12345"}',
-        }),
-      ],
-    });
+    console.log("Setting up explicit agent dispatch for:", agentName);
+    try {
+      const agentDispatch = new RoomAgentDispatch();
+      agentDispatch.agentName = agentName;
+      agentDispatch.metadata = '{"dispatched": true}';
+
+      at.roomConfig = {
+        agents: [agentDispatch],
+      } as any;
+      console.log("Agent dispatch configuration set successfully");
+    } catch (error) {
+      console.error("Error setting up agent dispatch:", error);
+      throw error;
+    }
+  } else {
+    console.log("No agent name provided, using automatic dispatch");
   }
+
   return at.toJwt();
 };
 
 export default async function handleToken(
   req: NextApiRequest,
-  res: NextApiResponse,
+  res: NextApiResponse
 ) {
   try {
+    console.log("=== TOKEN REQUEST DEBUG ===");
+    console.log("Request body:", JSON.stringify(req.body, null, 2));
+
     if (req.method !== "POST") {
       res.setHeader("Allow", "POST");
       res.status(405).end("Method Not Allowed");
@@ -54,20 +69,30 @@ export default async function handleToken(
       agentName: agentNameFromBody,
     } = req.body;
 
-    // Get room name from query params or generate random one
+    console.log("Extracted agentName from body:", agentNameFromBody);
+
     const roomName =
       (roomNameFromBody as string) ||
       `room-${generateRandomAlphanumeric(4)}-${generateRandomAlphanumeric(4)}`;
 
-    // Get participant name from query params or generate random one
     const identity =
       (participantIdFromBody as string) ||
       `identity-${generateRandomAlphanumeric(4)}`;
 
-    // Get agent name from query params or use none (automatic dispatch)
-    const agentName = (agentNameFromBody as string) || undefined;
+    const agentName =
+      agentNameFromBody && agentNameFromBody.trim()
+        ? agentNameFromBody.trim()
+        : undefined;
 
-    // Get metadata and attributes from query params
+    console.log("Final agentName for dispatch:", agentName);
+
+    const jobMetadata = {
+      agent_name: agentName || "customer_service",
+      explicit_dispatch: !!agentName,
+    };
+
+    console.log("Job metadata:", jobMetadata);
+
     const metadata = metadataFromBody as string | undefined;
     const attributesStr = attributesFromBody as string | undefined;
     const attributes = attributesStr || {};
@@ -83,11 +108,21 @@ export default async function handleToken(
       canUpdateOwnMetadata: true,
     };
 
+    console.log("Creating token...");
     const token = await createToken(
-      { identity, metadata, attributes, name: participantName },
+      {
+        identity,
+        metadata: JSON.stringify(jobMetadata),
+        attributes,
+        name: participantName,
+      },
       grant,
-      agentName,
+      agentName
     );
+
+    console.log("Token created successfully");
+    console.log("=== END TOKEN DEBUG ===");
+
     const result: TokenResult = {
       identity,
       accessToken: token,
@@ -95,6 +130,7 @@ export default async function handleToken(
 
     res.status(200).json(result);
   } catch (e) {
+    console.error("Token generation error:", e);
     res.statusMessage = (e as Error).message;
     res.status(500).end();
   }
